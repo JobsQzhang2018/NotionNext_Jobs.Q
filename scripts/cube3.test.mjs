@@ -1,7 +1,31 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {faces,pieces,positions,solved,move,stickers,validate} from '../public/cube3/cube.js';
 import {solve} from '../public/cube3/solver.js';
 const Cube=globalThis.Cube;
+const app=readFileSync(new URL('../public/cube3/app.js',import.meta.url),'utf8');
+const dragSource=app.slice(app.indexOf('function drag('),app.indexOf('function controls('));
+for(const id of ['mainStage','paintStage']){
+  const handlers={},stage={id,addEventListener:(name,fn)=>handlers[name]=fn,setPointerCapture:()=>{}},v={x:-24,y:-32,zoom:1};
+  runInNewContext(dragSource+';drag(stage,{},v)',{stage,v,view:()=>{}});
+  handlers.pointerdown({clientX:0,clientY:0,pointerId:1,target:{closest:()=>null}});
+  handlers.pointermove({clientX:0,clientY:1000});
+  assert.equal(v.x,-574,'drag must continue past the old -175 degree limit');
+  handlers.pointerup();
+  handlers.pointerdown({clientX:0,clientY:0,pointerId:2,target:{closest:()=>null}});
+  handlers.pointermove({clientX:0,clientY:-2000});
+  assert.equal(v.x,526,'drag must also continue past +175 degrees');
+  handlers.pointercancel();
+  handlers.pointermove({clientX:0,clientY:1000});assert.equal(v.x,526);
+}
+const customScheme=[2,0,5,4,3,1];
+const customSolved=pieces.map(p=>p.map(f=>customScheme[f]));
+assert.deepEqual(validate(customSolved),solved(),'accept a custom center color scheme');
+let duplicateCenters=stickers(solved());
+[duplicateCenters[20][0],duplicateCenters[0][1]]=[duplicateCenters[0][1],duplicateCenters[20][0]];
+assert.throws(()=>validate(duplicateCenters),/中心/);
+
 for(let m=0;m<18;m++){
   const s=move(solved(),m);
   assert.deepEqual(validate(stickers(s)),s);
@@ -32,6 +56,8 @@ assert.throws(()=>validate(null),/54/);assert.throws(()=>validate(Array(26).fill
 console.time('solver initialization');Cube.initSolver();console.timeEnd('solver initialization');
 for(let i=0;i<12;i++){
   const c=Cube.random(),state=c.toJSON();assert.deepEqual(validate(stickers(state)),state);
+  assert.deepEqual(validate(stickers(state,customScheme)),state);
+  assert.deepEqual(stickers(state,customScheme),stickers(state).map(row=>row.map(c=>customScheme[c])));
   const formula=solve(state);assert.ok(new Cube(state).move(formula).isSolved());
   console.log(`Random state ${i+1}: ${formula.length} moves`);
 }

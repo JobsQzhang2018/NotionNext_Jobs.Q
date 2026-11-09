@@ -7,16 +7,18 @@ export const positions=pieces.map(p=>[Number(p.includes(1))-Number(p.includes(4)
 export const names=faces.flatMap(f=>[f,f+'2',f+"'"]);
 export const solved=()=>new globalThis.Cube().toJSON();
 export const move=(s,m)=>new globalThis.Cube(s).move(m).toJSON();
-export const stickers=s=>[
+export const stickers=(s,scheme=[0,1,2,3,4,5])=>[
   ...corners.map((_,i)=>[0,1,2].map(j=>corners[s.cp[i]][(j-s.co[i]+3)%3])),
   ...edges.map((_,i)=>[0,1].map(j=>edges[s.ep[i]][(j-s.eo[i]+2)%2])),
   ...faces.map((_,f)=>[f])
-];
+].map(row=>row.map(c=>scheme[c]));
 const parity=a=>a.reduce((p,x,i)=>p+a.slice(i+1).filter(y=>y<x).length,0)%2;
 export function validate(a){
   if(!Array.isArray(a)||a.length!==26||a.some((r,i)=>!Array.isArray(r)||r.length!==pieces[i].length||r.some(c=>!Number.isInteger(c)||c<0||c>5)))throw Error('请为全部 54 个色块选择颜色。');
   for(let c=0;c<6;c++)if(a.flat().filter(x=>x===c).length!==9)throw Error('每种颜色需要恰好 9 块，请检查色块数量。');
-  if(a.slice(20).some((r,i)=>r[0]!==i))throw Error('中心颜色固定，请按上白、下黄、前绿、后蓝、右红、左橙摆好实物。');
+  const centers=a.slice(20).map(r=>r[0]);
+  if(new Set(centers).size!==6)throw Error('六个中心块必须各用一种颜色，请检查中心配色。');
+  a=a.map(row=>row.map(c=>centers.indexOf(c)));
   const s=solved();
   for(let i=0;i<8;i++){
     const o=a[i].findIndex(c=>c===0||c===3);
