@@ -8,19 +8,19 @@ const Announcement = ({ notice }) => {
   if (!notice || Object.keys(notice).length === 0) {
     return <></>
   }
-  return <div className="px-3 w-full">
+  return <div className="sm:px-3 w-full">
         <div
             data-aos="zoom-in"
             data-aos-duration="500"
             data-aos-once="true"
             data-aos-anchor-placement="top-bottom"
-            className="mb-4 p-2 overflow-auto shadow-md border dark:border-black rounded-xl bg-white dark:bg-hexo-black-gray">
-            <div className="text-sm flex flex-nowrap justify-between">
-                <div className="font-light text-gray-600  dark:text-gray-200">
+            className="matery-announcement mb-4 bg-transparent p-2 overflow-auto">
+            <div className="text-base flex flex-nowrap justify-between">
+                <div className="font-medium text-gray-600">
                     <i className="mx-2 fas fa-bullhorn" />{locale.COMMON.ANNOUNCEMENT}
                 </div>
             </div>
-            {notice && (<div id="announcement-content">
+            {notice && (<div id="announcement-content" className="text-gray-900">
                 <NotionPage post={notice} className='text-center ' />
             </div>)}
         </div>
