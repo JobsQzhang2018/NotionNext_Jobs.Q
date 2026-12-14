@@ -1,7 +1,6 @@
 const ATLAS = new URL('./assets/whale-atlas.png', import.meta.url).href
-const cuteFont = new FontFace('Whale Cute', `url(${new URL('./assets/ZCOOLKuaiLe-Regular.ttf', import.meta.url).href})`)
+const cuteFont = new FontFace('Whale Cute', `url(${new URL('./assets/ZCOOLKuaiLe-Regular.woff2', import.meta.url).href})`, { display: 'swap' })
 document.fonts.add(cuteFont)
-cuteFont.load().catch(() => {})
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
 export class WhaleMascot extends HTMLElement {
