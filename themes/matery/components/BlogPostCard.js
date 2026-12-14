@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import LazyImage from '@/components/LazyImage'
 import NotionIcon from '@/components/NotionIcon'
 import TwikooCommentCount from '@/components/TwikooCommentCount'
@@ -6,6 +7,67 @@ import { formatDateFmt } from '@/lib/utils/formatDate'
 import SmartLink from '@/components/SmartLink'
 import CONFIG from '../config'
 import TagItemMini from './TagItemMini'
+
+function CardCover({ src, priority, alt, className }) {
+  const image = useRef(null)
+  const [near, setNear] = useState(priority)
+  const [loaded, setLoaded] = useState(false)
+  const [fallback, setFallback] = useState(false)
+  const optimize = src.startsWith('https://www.notion.so/image/')
+
+  useEffect(() => {
+    if (!optimize) return
+    if (near) {
+      // 首行缩略图可能已在 React 接管页面之前加载完成。
+      if (image.current.complete) {
+        if (image.current.naturalWidth) setLoaded(true)
+        else setFallback(true)
+      }
+      return
+    }
+    if (!window.IntersectionObserver) {
+      setNear(true)
+      return
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setNear(true)
+    }, { rootMargin: '1200px 0px' })
+    observer.observe(image.current)
+    return () => observer.disconnect()
+  }, [near, optimize])
+
+  if (!optimize) {
+    return <LazyImage {...{ src, priority, alt, className }} />
+  }
+
+  const thumbnail = width =>
+    `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=78`
+  const source = fallback ? src : thumbnail(828)
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        alt=''
+        src={thumbnail(16)}
+        loading='lazy'
+        className='absolute inset-0 h-full w-full object-cover blur-md scale-110 duration-500'
+        style={{ opacity: loaded ? 0 : 1 }}
+        onError={event => { event.currentTarget.hidden = true }}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={image}
+        alt={alt}
+        src={near ? source : undefined}
+        decoding='async'
+        className={className + ' relative'}
+        style={{ opacity: loaded ? 1 : 0 }}
+        onLoad={() => setLoaded(true)}
+        onError={() => setFallback(true)}
+      />
+    </>
+  )
+}
 
 /**
  * 博客列表：文章卡牌
@@ -38,7 +100,8 @@ const BlogPostCard = ({ index, post, showSummary, siteInfo }) => {
         {showPageCover && (
           <SmartLink href={post?.href} passHref legacyBehavior>
             <div className='flex flex-grow w-full relative duration-200 = rounded-t-md cursor-pointer transform overflow-hidden'>
-              <LazyImage
+              <CardCover
+                key={post.pageCoverThumbnail}
                 priority={index >= 0 && index < 3}
                 src={post?.pageCoverThumbnail}
                 alt={post.title}
